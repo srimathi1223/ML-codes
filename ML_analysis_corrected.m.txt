@@ -192,33 +192,31 @@ end
 
 
 %% ========================================================================
-% 3. TRAIN / VALIDATION / TEST SPLIT
+% 3. CHRONOLOGICAL TRAIN / VALIDATION / TEST SPLIT
 % ========================================================================
 
-fprintf('\nCreating train/validation/test split...\n');
+fprintf('\nCreating chronological train/validation/test split...\n');
 
-cv1 = cvpartition(n_samples,'HoldOut',test_fraction);
+% Preserve the original chronological ordering of observations.
+% Assumes the Excel rows are already arranged in simulation-time order.
 
-idx_test = test(cv1);
-idx_remaining = training(cv1);
+n_train = floor(train_fraction*n_samples);
+n_val   = floor(validation_fraction*n_samples);
 
-remaining_indices = find(idx_remaining);
+n_test = n_samples - n_train - n_val;
 
-validation_relative = validation_fraction / ...
-    (train_fraction + validation_fraction);
-
-cv2 = cvpartition(numel(remaining_indices),...
-                  'HoldOut',validation_relative);
-
-idx_val_temp = test(cv2);
-idx_train_temp = training(cv2);
-
+% Sequential indices
 idx_train = false(n_samples,1);
-idx_val = false(n_samples,1);
+idx_val   = false(n_samples,1);
+idx_test  = false(n_samples,1);
 
-idx_train(remaining_indices(idx_train_temp)) = true;
-idx_val(remaining_indices(idx_val_temp)) = true;
+idx_train(1:n_train) = true;
 
+idx_val(n_train+1:n_train+n_val) = true;
+
+idx_test(n_train+n_val+1:end) = true;
+
+% Extract chronological datasets
 X_train_raw = X_all_raw(idx_train,:);
 X_val_raw   = X_all_raw(idx_val,:);
 X_test_raw  = X_all_raw(idx_test,:);
@@ -227,9 +225,17 @@ Y_train_raw = Y_all_raw(idx_train,:);
 Y_val_raw   = Y_all_raw(idx_val,:);
 Y_test_raw  = Y_all_raw(idx_test,:);
 
-fprintf('Training observations   : %d\n',size(X_train_raw,1));
-fprintf('Validation observations : %d\n',size(X_val_raw,1));
-fprintf('Test observations       : %d\n',size(X_test_raw,1));
+fprintf('Chronological training observations   : %d\n',...
+    size(X_train_raw,1));
+
+fprintf('Chronological validation observations : %d\n',...
+    size(X_val_raw,1));
+
+fprintf('Chronological test observations       : %d\n',...
+    size(X_test_raw,1));
+
+fprintf('\nChronological partition completed.\n');
+
 
 
 %% ========================================================================
